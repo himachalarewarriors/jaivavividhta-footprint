@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Carbon & Ecological Footprint Calculator</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #f3f7f4; color: #1f2937; margin: 0; padding: 20px; }
+    .container { max-width: 820px; margin: 0 auto; background: #fff; padding: 28px; border-radius: 14px; box-shadow: 0 4px 20px rgba(0,0,0,0.06); }
+    header { text-align: center; margin-bottom: 24px; }
+    header h1 { color: #166534; margin: 0 0 6px; font-size: 1.75rem; }
+    header p { color: #4b5563; margin: 0; font-size: 0.95rem; }
+
+    /* Navigation Tabs */
+    .tabs { display: flex; gap: 10px; background: #e5e7eb; padding: 6px; border-radius: 10px; margin-bottom: 24px; }
+    .tab-btn { flex: 1; padding: 12px 16px; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; background: transparent; color: #374151; transition: all 0.2s; }
+    .tab-btn.active { background: #16a34a; color: #fff; box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25); }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* Shared UI Elements */
+    .top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; background: #f0fdf4; padding: 14px 18px; border-radius: 8px; border: 1px solid #bbf7d0; margin-bottom: 20px; }
+    .unit-toggle { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.9rem; }
+    .unit-toggle button { padding: 6px 14px; border: 1px solid #16a34a; border-radius: 6px; cursor: pointer; font-weight: 600; background: #fff; color: #166534; }
+    .unit-toggle button.active { background: #16a34a; color: #fff; }
+    .section { margin-bottom: 22px; padding: 18px; border: 1px solid #e5e7eb; border-radius: 10px; }
+    .section h2 { margin: 0 0 6px; font-size: 1.18rem; color: #15803d; }
+    .section p.desc { margin: 0 0 16px; font-size: 0.88rem; color: #4b5563; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    .field { display: flex; flex-direction: column; }
+    label { font-size: 0.9rem; font-weight: 600; color: #374151; }
+    small { font-size: 0.78rem; color: #6b7280; margin-bottom: 6px; line-height: 1.3; }
+    input[type="number"], select { padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 1rem; }
+    input[type="number"]:focus, select:focus { outline: none; border-color: #16a34a; }
+    .subtotal { margin-top: 14px; padding: 10px 14px; background: #f9fafb; border-radius: 6px; font-weight: 600; color: #166534; text-align: right; }
+    .btn-group { display: flex; gap: 12px; margin: 20px 0; }
+    .btn-main { flex: 2; padding: 14px; background: #16a34a; color: #fff; border: none; border-radius: 8px; font-size: 1.05rem; font-weight: 600; cursor: pointer; }
+    .btn-main:hover { background: #15803d; }
+    .btn-reset { flex: 1; padding: 14px; background: #e5e7eb; color: #374151; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; }
+
+    /* Summary & Result Cards */
+    .summary-box { background: #f0fdf4; border: 1px solid #bbf7d0; padding: 20px; border-radius: 10px; }
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-top: 12px; }
+    .stat-card { background: #fff; padding: 14px; border-radius: 8px; border: 1px solid #dcfce7; }
+    .stat-card span { display: block; font-size: 0.84rem; color: #4b5563; margin-bottom: 4px; }
+    .stat-card strong { font-size: 1.25rem; color: #166534; }
+    .benchmark { margin-top: 16px; padding: 12px; background: #fff; border-radius: 8px; font-size: 0.92rem; line-height: 1.5; border-left: 4px solid #16a34a; }
+    .tips-box { margin-top: 16px; padding: 14px; background: #fff; border-radius: 8px; font-size: 0.92rem; line-height: 1.5; }
+    .tips-box h3 { margin: 0 0 8px; font-size: 1.05rem; color: #166534; }
+    .tips-box ul { margin: 0; padding-left: 20px; }
+    .tips-box li { margin-bottom: 6px; }
+
+    /* Ecological Quiz Sliders & Progress Bars */
+    .slider-group { margin-bottom: 18px; }
+    .slider-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .slider-val { background: #dcfce7; color: #166534; padding: 3px 10px; border-radius: 12px; font-size: 0.85rem; font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: #16a34a; cursor: pointer; }
+    .range-labels { display: flex; justify-content: space-between; font-size: 0.75rem; color: #6b7280; margin-top: 2px; }
+    .bar-wrap { margin-top: 14px; }
+    .bar-row { margin-bottom: 10px; }
+    .bar-label { display: flex; justify-content: space-between; font-size: 0.88rem; font-weight: 600; margin-bottom: 4px; }
+    .bar-bg { background: #e5e7eb; height: 12px; border-radius: 6px; overflow: hidden; }
+    .bar-fill { height: 100%; background: #16a34a; border-radius: 6px; transition: width 0.3s; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Student Sustainability &amp; Footprint Calculator</h1>
+      <p>Measure your monthly Carbon Footprint (CO₂e) and your annual Ecological Footprint (Global Hectares &amp; Earths).</p>
+    </header>
+
+    <!-- Tab Switcher -->
+    <div class="tabs">
+      <button type="button" class="tab-btn active" id="tabCarbonBtn" onclick="switchTab('carbon')">1. Carbon Footprint (Bill-Based)</button>
+      <button type="button" class="tab-btn" id="tabEcoBtn" onclick="switchTab('eco')">2. Ecological Footprint (Lifestyle Quiz)</button>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- TAB 1: CARBON FOOTPRINT CALCULATOR         -->
+    <!-- ========================================== -->
+    <div id="carbonTab" class="tab-content active">
+      <div class="top-bar">
+        <div>
+          <label for="members">Select number of people in your home: </label>
+          <select id="members" onchange="calculateCarbon()">
+            <option value="1" selected>1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+            <option value="7">7</option>
+            <option value="8">8</option>
+            <option value="9">9</option>
+            <option value="10">10</option>
+          </select>
+        </div>
+        <div class="unit-toggle">
+          <span>Display Unit:</span>
+          <button type="button" id="btnKg" class="active" onclick="setUnit('kg')">KgCO₂e</button>
+          <button type="button" id="btnTonnes" onclick="setUnit('tonnes')">tCO₂e</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Household</h2>
+        <p class="desc">Enter your one month consumption of each type of energy mentioned below and press the calculate button.</p>
+        <div class="grid">
+          <div class="field">
+            <label for="electricity">Electricity (Unit / Month)</label>
+            <small>Units provided in your last month’s electricity bill (in kWh)</small>
+            <input type="number" id="electricity" min="0" step="any" placeholder="0" />
+          </div>
+          <div class="field">
+            <label for="lpg">LPG (Cylinder(s) / Month)</label>
+            <small>No. of LPG cylinders consumed in last month for cooking</small>
+            <input type="number" id="lpg" min="0" step="0.1" placeholder="0" />
+          </div>
+          <div class="field">
+            <label for="coal">Coal (Kg / Month)</label>
+            <small>Weight of coal in Kg used for domestic cooking or heating</small>
+            <input type="number" id="coal" min="0" step="any" placeholder="0" />
+          </div>
+        </div>
+        <div class="subtotal">Total Household Footprint: <span id="homeSubtotal">0.0 KgCO₂e</span></div>
+      </div>
+
+      <div class="section">
+        <h2>Transportation</h2>
+        <p class="desc">Enter your per month fuel consumption for transportation, and press the calculate button.</p>
+        <div class="grid">
+          <div class="field">
+            <label for="petrol">Petrol (Liters / Month)</label>
+            <small>Quantity of petrol consumed by your vehicle(s) in one month</small>
+            <input type="number" id="petrol" min="0" step="any" placeholder="0" />
+          </div>
+          <div class="field">
+            <label for="diesel">Diesel (Liters / Month)</label>
+            <small>Quantity of diesel consumed by your vehicle(s) in one month</small>
+            <input type="number" id="diesel" min="0" step="any" placeholder="0" />
+          </div>
+          <div class="field">
+            <label for="cng">CNG (Kg / Month)</label>
+            <small>Quantity of CNG consumed by your vehicle(s) in one month</small>
+            <input type="number" id="cng" min="0" step="any" placeholder="0" />
+          </div>
+          <div class="field">
+            <label for="autolpg">Auto LPG (Kg / Month)</label>
+            <small>Quantity of Auto LPG consumed by your vehicle(s) in one month</small>
+            <input type="number" id="autolpg" min="0" step="any" placeholder="0" />
+          </div>
+        </div>
+        <div class="subtotal">Total Transportation Footprint: <span id="transSubtotal">0.0 KgCO₂e</span></div>
+      </div>
+
+      <div class="btn-group">
+        <button type="button" class="btn-main" onclick="calculateCarbon()">Calculate Carbon Footprint</button>
+        <button type="button" class="btn-reset" onclick="resetCarbon()">Reset</button>
+      </div>
+
+      <div class="summary-box">
+        <h2 style="margin:0; color:#166534; font-size:1.25rem;">Your Carbon Footprint</h2>
+        <div class="summary-grid">
+          <div class="stat-card">
+            <span>Total for Household (per month)</span>
+            <strong id="houseMonth">0.0 KgCO₂e / Month</strong>
+          </div>
+          <div class="stat-card">
+            <span>Total for Household (per year)</span>
+            <strong id="houseYear">0.0 KgCO₂e / Year</strong>
+          </div>
+          <div class="stat-card">
+            <span>Total per Person (per month)</span>
+            <strong id="personMonth">0.0 KgCO₂e / Month</strong>
+          </div>
+          <div class="stat-card">
+            <span>Total per Person (per year)</span>
+            <strong id="personYear">0.0 KgCO₂e / Year</strong>
+          </div>
+        </div>
+
+        <div class="benchmark">
+          The average Carbon Footprint for people in India is about <strong>1.6 tonnes per year</strong> as against global average per capita emission of <strong>4 tonnes per year</strong>.
+          <div id="personalComparison" style="margin-top:6px; font-weight:600; color:#15803d;"></div>
+        </div>
+
+        <div class="tips-box">
+          <h3>How to reduce your Carbon Footprint?</h3>
+          <ul id="carbonTipsList">
+            <li>Switch off lights, fans, and chargers when not in use, and set ACs to 24°C–26°C.</li>
+            <li>Use pressure cookers and keep lids on pots to save cooking LPG.</li>
+            <li>Walk, cycle, carpool, or use public transport for daily commutes.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- TAB 2: ECOLOGICAL FOOTPRINT QUIZ           -->
+    <!-- ========================================== -->
+    <div id="ecoTab" class="tab-content">
+      <div class="section">
+        <h2>Step 1: Food &amp; Diet</h2>
+        <p class="desc">Adjust the sliders based on your weekly eating habits.</p>
+        <div class="slider-group">
+          <div class="slider-header">
+            <label for="animalDiet">How often do you eat animal-based products (meat, eggs, dairy)?</label>
+            <span class="slider-val" id="animalDietVal">Occasionally (Vegetarian + Dairy)</span>
+          </div>
+          <input type="range" id="animalDiet" min="1" max="5" value="2" oninput="updateEcoLabels()" />
+          <div class="range-labels">
+            <span>1: Vegan</span>
+            <span>2: Vegetarian</span>
+            <span>3: Occasional Meat</span>
+            <span>4: Frequent Meat</span>
+            <span>5: Daily Meat</span>
+          </div>
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <label for="localFood">How much of your food is fresh, unpackaged, or locally grown?</label>
+            <span class="slider-val" id="localFoodVal">60% Fresh / Local</span>
+          </div>
+          <input type="range" id="localFood" min="0" max="100" step="10" value="60" oninput="updateEcoLabels()" />
+          <div class="range-labels">
+            <span>0% (Mostly Packaged)</span>
+            <span>50%</span>
+            <span>100% (Fresh / Local)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Step 2: Housing &amp; Energy</h2>
+        <p class="desc">Tell us about your living setup and household electricity efficiency.</p>
+        <div class="grid" style="margin-bottom:16px;">
+          <div class="field">
+            <label for="houseType">Housing Type</label>
+            <select id="houseType" onchange="calculateEco()">
+              <option value="0.7">Hostel / Shared Room</option>
+              <option value="0.9" selected>Apartment / Flat</option>
+              <option value="1.25">Independent House</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="ecoMembers">People Living Together</label>
+            <select id="ecoMembers" onchange="calculateEco()">
+              <option value="1">1 Person</option>
+              <option value="2">2 People</option>
+              <option value="3">3 People</option>
+              <option value="4" selected>4 People</option>
+              <option value="5">5+ People</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <label for="energyEfficiency">Home Energy Efficiency &amp; Renewable Power</label>
+            <span class="slider-val" id="energyEffVal">Average (LEDs + Fan/AC)</span>
+          </div>
+          <input type="range" id="energyEfficiency" min="1" max="5" value="3" oninput="updateEcoLabels()" />
+          <div class="range-labels">
+            <span>1: High Usage / Old Appliances</span>
+            <span>3: Average</span>
+            <span>5: Solar / Very Efficient</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Step 3: Transportation &amp; Travel</h2>
+        <p class="desc">Estimate your weekly travel distance and annual flights.</p>
+        <div class="slider-group">
+          <div class="slider-header">
+            <label for="privateKm">Weekly travel by Car or Motorbike (km/week)</label>
+            <span class="slider-val" id="privateKmVal">40 km / week</span>
+          </div>
+          <input type="range" id="privateKm" min="0" max="400" step="10" value="40" oninput="updateEcoLabels()" />
+          <div class="range-labels">
+            <span>0 km</span>
+            <span>200 km</span>
+            <span>400+ km</span>
+          </div>
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <label for="publicKm">Weekly travel by Bus, Metro, or Train (km/week)</label>
+            <span class="slider-val" id="publicKmVal">60 km / week</span>
+          </div>
+          <input type="range" id="publicKm" min="0" max="500" step="10" value="60" oninput="updateEcoLabels()" />
+          <div class="range-labels">
+            <span>0 km</span>
+            <span>250 km</span>
+            <span>500+ km</span>
+          </div>
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <label for="flightHours">Annual Flight Hours (hours/year)</label>
+            <span class="slider-val" id="flightHoursVal">0 hrs / year</span>
+          </div>
+          <input type="range" id="flightHours" min="0" max="40" step="1" value="0" oninput="updateEcoLabels()" />
+          <div class="range-labels">
+            <span>0 hrs</span>
+            <span>20 hrs</span>
+            <span>40+ hrs</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="btn-group">
+        <button type="button" class="btn-main" onclick="calculateEco()">Calculate Ecological Footprint</button>
+        <button type="button" class="btn-reset" onclick="resetEco()">Reset Quiz</button>
+      </div>
+
+      <div class="summary-box">
+        <h2 style="margin:0; color:#166534; font-size:1.25rem;">Your Ecological Footprint Results</h2>
+        <div class="summary-grid">
+          <div class="stat-card">
+            <span>If Everyone Lived Like You</span>
+            <strong id="earthsCount">1.1 Earths</strong>
+          </div>
+          <div class="stat-card">
+            <span>Personal Earth Overshoot Day</span>
+            <strong id="overshootDate">Nov 24</strong>
+          </div>
+          <div class="stat-card">
+            <span>Ecological Footprint</span>
+            <strong id="totalGha">1.8 gha</strong>
+          </div>
+          <div class="stat-card">
+            <span>Carbon Share of Total</span>
+            <strong id="carbonShare">54%</strong>
+          </div>
+        </div>
+
+        <div class="bar-wrap">
+          <div class="bar-row">
+            <div class="bar-label"><span>Food &amp; Cropland</span><span id="foodGhaLbl">0.7 gha</span></div>
+            <div class="bar-bg"><div class="bar-fill" id="foodBar" style="width: 40%;"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label"><span>Housing &amp; Built-Up Land</span><span id="houseGhaLbl">0.5 gha</span></div>
+            <div class="bar-bg"><div class="bar-fill" id="houseBar" style="width: 30%;"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label"><span>Mobility &amp; Carbon</span><span id="travelGhaLbl">0.6 gha</span></div>
+            <div class="bar-bg"><div class="bar-fill" id="travelBar" style="width: 30%;"></div></div>
+          </div>
+        </div>
+
+        <div class="benchmark">
+          Earth's average biocapacity is roughly <strong>1.6 global hectares (gha) per person</strong>. Staying at or below 1.6 gha means living within the resources of <strong>1 Earth</strong>.
+        </div>
+
+        <div class="tips-box">
+          <h3>How to Move Your Overshoot Day Back?</h3>
+          <ul id="ecoQuizTips"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // TAB SWITCHER
+    // ==========================================
+    function switchTab(tab) {
+      document.getElementById('carbonTab').classList.toggle('active', tab === 'carbon');
+      document.getElementById('ecoTab').classList.toggle('active', tab === 'eco');
+      document.getElementById('tabCarbonBtn').classList.toggle('active', tab === 'carbon');
+      document.getElementById('tabEcoBtn').classList.toggle('active', tab === 'eco');
+    }
+
+    // ==========================================
+    // PART 1: CARBON FOOTPRINT LOGIC
+    // ==========================================
+    let currentUnit = 'kg';
+    const FACTORS = {
+      electricity: 0.82,
+      lpg: 42.5,
+      coal: 2.42,
+      petrol: 2.31,
+      diesel: 2.68,
+      cng: 2.75,
+      autolpg: 2.99
+    };
+
+    function setUnit(unit) {
+      currentUnit = unit;
+      document.getElementById('btnKg').classList.toggle('active', unit === 'kg');
+      document.getElementById('btnTonnes').classList.toggle('active', unit === 'tonnes');
+      calculateCarbon();
+    }
+
+    function formatValue(kgVal) {
+      if (currentUnit === 'tonnes') {
+        return (kgVal / 1000).toFixed(3) + ' tCO₂e';
+      }
+      return kgVal.toFixed(1) + ' KgCO₂e';
+    }
+
+    function calculateCarbon() {
+      const members = parseInt(document.getElementById('members').value) || 1;
+      const elec = parseFloat(document.getElementById('electricity').value) || 0;
+      const lpg = parseFloat(document.getElementById('lpg').value) || 0;
+      const coal = parseFloat(document.getElementById('coal').value) || 0;
+      const petrol = parseFloat(document.getElementById('petrol').value) || 0;
+      const diesel = parseFloat(document.getElementById('diesel').value) || 0;
+      const cng = parseFloat(document.getElementById('cng').value) || 0;
+      const autolpg = parseFloat(document.getElementById('autolpg').value) || 0;
+
+      const homeKgMonth = (elec * FACTORS.electricity) + (lpg * FACTORS.lpg) + (coal * FACTORS.coal);
+      const transKgMonth = (petrol * FACTORS.petrol) + (diesel * FACTORS.diesel) + (cng * FACTORS.cng) + (autolpg * FACTORS.autolpg);
+
+      const totalHouseMonth = homeKgMonth + transKgMonth;
+      const totalHouseYear = totalHouseMonth * 12;
+      const personMonth = totalHouseMonth / members;
+      const personYear = totalHouseYear / members;
+
+      document.getElementById('homeSubtotal').textContent = formatValue(homeKgMonth);
+      document.getElementById('transSubtotal').textContent = formatValue(transKgMonth);
+
+      document.getElementById('houseMonth').textContent = formatValue(totalHouseMonth) + ' / Month';
+      document.getElementById('houseYear').textContent = formatValue(totalHouseYear) + ' / Year';
+      document.getElementById('personMonth').textContent = formatValue(personMonth) + ' / Month';
+      document.getElementById('personYear').textContent = formatValue(personYear) + ' / Year';
+
+      const personTonnesYear = personYear / 1000;
+      const compEl = document.getElementById('personalComparison');
+      compEl.textContent = totalHouseMonth > 0
+        ? 'Your annual personal footprint is ' + personTonnesYear.toFixed(2) + ' tonnes/year.'
+        : '';
+
+      const tips = [];
+      if (homeKgMonth > transKgMonth && homeKgMonth > 0) {
+        tips.push('<strong>Focus on Home Energy:</strong> Set ACs to 24°C–26°C, replace old bulbs with LEDs, and unplug idle electronics.');
+        tips.push('Use pressure cookers and covered utensils to cut down LPG cylinder consumption.');
+      } else if (transKgMonth > 0) {
+        tips.push('<strong>Focus on Transportation:</strong> Switch short trips to walking or cycling, and use public transit or carpooling.');
+        tips.push('Maintain proper tire pressure and avoid idling in traffic to improve fuel efficiency.');
+      } else {
+        tips.push('Switch off lights, fans, and chargers when not in use, and set ACs to 24°C–26°C.');
+        tips.push('Use pressure cookers and keep lids on pots to save cooking LPG.');
+        tips.push('Walk, cycle, carpool, or use public transport for daily commutes.');
+      }
+
+      const trees = Math.ceil(personYear / 21);
+      if (trees > 0) {
+        tips.push('<strong>Carbon Handprint:</strong> Planting and nurturing about <strong>' + trees + ' tree(s)</strong> can offset your annual personal emissions.');
+      }
+
+      document.getElementById('carbonTipsList').innerHTML = tips.map(function(t) { return '<li>' + t + '</li>'; }).join('');
+    }
+
+    function resetCarbon() {
+      ['electricity', 'lpg', 'coal', 'petrol', 'diesel', 'cng', 'autolpg'].forEach(function(id) {
+        document.getElementById(id).value = '';
+      });
+      document.getElementById('members').value = '1';
+      calculateCarbon();
+    }
+
+    // ==========================================
+    // PART 2: ECOLOGICAL FOOTPRINT QUIZ LOGIC
+    // ==========================================
+    const DIET_LABELS = {
+      1: 'Vegan (Plant-Based)',
+      2: 'Vegetarian + Dairy',
+      3: 'Occasional Meat',
+      4: 'Frequent Meat',
+      5: 'Daily Meat'
+    };
+
+    const EFF_LABELS = {
+      1: 'High Energy Use',
+      2: 'Below Average Efficiency',
+      3: 'Average (LEDs + Fan/AC)',
+      4: 'Energy Conscious',
+      5: 'Solar / Very Efficient'
+    };
+
+    function updateEcoLabels() {
+      const diet = document.getElementById('animalDiet').value;
+      const local = document.getElementById('localFood').value;
+      const eff = document.getElementById('energyEfficiency').value;
+      const priv = document.getElementById('privateKm').value;
+      const pub = document.getElementById('publicKm').value;
+      const fly = document.getElementById('flightHours').value;
+
+      document.getElementById('animalDietVal').textContent = DIET_LABELS[diet];
+      document.getElementById('localFoodVal').textContent = local + '% Fresh / Local';
+      document.getElementById('energyEffVal').textContent = EFF_LABELS[eff];
+      document.getElementById('privateKmVal').textContent = priv + ' km / week';
+      document.getElementById('publicKmVal').textContent = pub + ' km / week';
+      document.getElementById('flightHoursVal').textContent = fly + ' hrs / year';
+
+      calculateEco();
+    }
+
+    function calculateEco() {
+      const diet = parseInt(document.getElementById('animalDiet').value);
+      const local = parseInt(document.getElementById('localFood').value);
+      const houseMult = parseFloat(document.getElementById('houseType').value);
+      const members = parseInt(document.getElementById('ecoMembers').value);
+      const eff = parseInt(document.getElementById('energyEfficiency').value);
+      const privKm = parseInt(document.getElementById('privateKm').value);
+      const pubKm = parseInt(document.getElementById('publicKm').value);
+      const flyHrs = parseInt(document.getElementById('flightHours').value);
+
+      // Calculate gha per category (calibrated around global biocapacity = 1.6 gha)
+      const baseFood = 0.35 + (diet * 0.18);
+      const foodGha = Math.max(0.3, baseFood * (1.2 - (local / 100) * 0.35));
+
+      const effFactor = 1.35 - (eff * 0.15);
+      const memberFactor = 1.25 - (Math.min(members, 5) * 0.12);
+      const houseGha = Math.max(0.2, 0.65 * houseMult * effFactor * memberFactor);
+
+      const travelGha = Math.max(0.1, (privKm * 0.0045) + (pubKm * 0.0012) + (flyHrs * 0.06));
+
+      const totalGha = foodGha + houseGha + travelGha;
+      const earths = totalGha / 1.6;
+      const carbonPct = Math.min(85, Math.round(((houseGha * 0.6 + travelGha * 0.85) / totalGha) * 100));
+
+      // Calculate Personal Earth Overshoot Day
+      let overshootText = 'Dec 31+ (Sustainable)';
+      if (earths > 1.0) {
+        const dayOfYear = Math.max(1, Math.min(365, Math.round(365 / earths)));
+        const dateObj = new Date(2026, 0, dayOfYear);
+        overshootText = dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      }
+
+      document.getElementById('earthsCount').textContent = earths.toFixed(1) + ' Earths';
+      document.getElementById('overshootDate').textContent = overshootText;
+      document.getElementById('totalGha').textContent = totalGha.toFixed(2) + ' gha';
+      document.getElementById('carbonShare').textContent = carbonPct + '%';
+
+      document.getElementById('foodGhaLbl').textContent = foodGha.toFixed(2) + ' gha';
+      document.getElementById('houseGhaLbl').textContent = houseGha.toFixed(2) + ' gha';
+      document.getElementById('travelGhaLbl').textContent = travelGha.toFixed(2) + ' gha';
+
+      document.getElementById('foodBar').style.width = Math.round((foodGha / totalGha) * 100) + '%';
+      document.getElementById('houseBar').style.width = Math.round((houseGha / totalGha) * 100) + '%';
+      document.getElementById('travelBar').style.width = Math.round((travelGha / totalGha) * 100) + '%';
+
+      // Targeted tips
+      const tips = [];
+      if (foodGha >= houseGha && foodGha >= travelGha) {
+        tips.push('<strong>Food is your largest footprint:</strong> Try having 2–3 plant-based days per week and choose unpackaged, seasonal local produce.');
+      } else if (travelGha >= foodGha && travelGha >= houseGha) {
+        tips.push('<strong>Mobility is your largest footprint:</strong> Replace solo scooter/car trips with cycling, walking, or metro/bus commutes.');
+      } else {
+        tips.push('<strong>Housing is your largest footprint:</strong> Optimize cooling/heating, use natural daylight, and unplug idle electronics.');
+      }
+      tips.push('Avoid single-use plastics and paper waste to reduce your forest and cropland footprint.');
+      document.getElementById('ecoQuizTips').innerHTML = tips.map(function(t) { return '<li>' + t + '</li>'; }).join('');
+    }
+
+    function resetEco() {
+      document.getElementById('animalDiet').value = 2;
+      document.getElementById('localFood').value = 60;
+      document.getElementById('houseType').value = '0.9';
+      document.getElementById('ecoMembers').value = '4';
+      document.getElementById('energyEfficiency').value = 3;
+      document.getElementById('privateKm').value = 40;
+      document.getElementById('publicKm').value = 60;
+      document.getElementById('flightHours').value = 0;
+      updateEcoLabels();
+    }
+
+    // Initialize quiz on load
+    updateEcoLabels();
+  </script>
+</body>
+</html>
